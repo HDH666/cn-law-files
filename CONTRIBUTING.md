@@ -2,13 +2,81 @@
 
 ## 环境和权限
 
-使用 Python 3.10+、Git、Git LFS 和 GitHub CLI。组织成员需要仓库和[转换看板](https://github.com/orgs/lean-cn-law/projects/2/views/2)的写入权限。首次使用可执行以下命令，已克隆时跳过 clone。用 `gh auth status` 查看现有权限。看板操作需要 `project`，修改 Actions 工作流还需要 `workflow`。同时维护两者时可一次执行 `gh auth refresh -h github.com -s project,workflow`。普通资料贡献无需申请工作流写入权限。
+[社区任务看板 #2](https://github.com/orgs/lean-cn-law/projects/2/views/3)、[总目录](REGISTRY.md)和[进度](DASHBOARD.md)均公开。社区成员可以直接从个人 Fork 提 PR。只有维护看板、向上游推送分支才需要相应写权限。
+
+## 社区自助流程
+
+收到 README 的通用请求时，Agent 自行完成以下步骤。用户无需加入组织、申请 `project` 授权或创建 Issue。社区自助只用个人 Fork，跳过 `board.py claim`、`stack.py` 和看板回填。指定了具体文献的用户可以直接按[从 Fork 贡献](#从-fork-贡献)办理。
+
+### 自动选一项
+
+先检查本人是否有符合用户要求、尚未完成的社区 PR，有则沿用原分支续做。没有时，在最新上游 `main` 的干净工作区运行 `python3 scripts/community.py`。用户指定方向时改用下表对应命令。首次克隆可用 `GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/lean-cn-law/cn-law-files.git`。脚本匿名读取公开看板、上游工作分支和开放 PR（含草稿），优先补全官方原文，再查历史缺口、原件整理。官方原文按目标清单优先级选取，同级优先已有官网线索的版本，在同组随机选取。选中只代表当前可做，首次打开 PR 才记录认领。
+
+| 方向 | 指定方向的可选命令 | 本批成果 |
+| --- | --- | --- |
+| V 官方原文补全 | `python3 scripts/community.py --kind official` | 从已收录且获取方式不是“官方原文”的版本中选一份。按[补全流程](#补全官方原文)直接提取同版官网全文，保留版本编号和原出处。 |
+| L 历史补收 | `python3 scripts/community.py --kind history` | 按优先级查公开 `registry/` 中缺失的全文、修正案或决议。用版本编号核对日期和正式名称，查同版官方全文，按[版本规范](corpus/README.md)新增独立文件。 |
+| B 原件转换 | `python3 scripts/community.py --kind convert` | 只下载对应原件并核对 SHA-256。未拆目的书先整理目录及页码或定位，未匹配的路径填 `null`。已有目录则选一条缺口，先复用同版正文，再查官方全文。 |
+
+新建文献前用 `python3 scripts/versions.py "正式题名"` 检索异写和历史名称，按[编号规则](corpus/README.md#编号)核对结果，避免重复建档。校验提示官网线索关联冲突或文号重复时，检查本批涉及的版本，在 PR 中说明保留或合并的依据。
+
+### 补全官方原文
+
+1. 查看任务给出的路径和官网线索。核对正式名称、制定机关、文号、题注、通过或修订日期。L 和 B 任务同样优先找同版官方全文。共享同一网址的多个日期应分别查证。
+2. 直接从官网网页、Word 或 PDF 提取。国家法律法规数据库标准详情链接可运行 `python3 scripts/official.py "正文路径"` 预览纯文本 DOCX，命令只输出候选段落。其他来源、复杂排版和附件按[原文补全与转录](.agents/skills/law-work/references/verification.md)处理。
+3. 对照官方文件检查首末条、增补条款、表格和附件，清除导航。无需逐字对照旧整理稿。按[元数据规范](corpus/README.md#原文入口与待核验版本)在同一路径替换全文，保留编号和旧出处，PR 写明同版和完整性依据。实际修法另增版本。
+4. 缺失附件、日期冲突、网页不可读或无法确定同版时保留原稿，不改为官方原文。可另选版本或指定其他方向，尊重用户限定范围。仅有链接、原件比对一致或改校对状态都不算补全。纠错随时可提，无需独立核验任务。
+
+### 一个 PR 认领并交付
+
+1. 用当前 GitHub 账号创建或复用个人 Fork，核对父仓库，禁止覆盖同名无关仓库。分支用 `community/<任务号>`，标题以 `[任务号]` 开头，均自动代入脚本返回的完整任务号。V 卡片按类别分组，完整任务号含由版本编号生成的摘要，同类不同版本可以并行。
+2. 按[从 Fork 贡献](#从-fork-贡献)生成索引并校验。首次发布前，在干净的最新上游 `main` 工作区运行 `python3 scripts/community.py <任务号>` 复查，核对返回的版本编号，并查看其他开放 PR 的改动是否涉及同一文献或书目。不要在已补齐缺口的修改分支上复查。接口不可用时核对公开网页及 PR，不能确认空闲时说明原因。
+3. 只推送自己的分支，向 `lean-cn-law/cn-law-files:main` 提一个正式 PR，写明任务号、版本、范围、依据、缺口和校验结果，将链接交给用户。需跨时段续做时，有实质改动后可先发 Draft，完成后在同一 PR 转为正式。无需回填看板。发布需要 GitHub 登录和个人 Fork 写权限，缺少时先完成可做的本地工作。
+
+认领以开放 PR 为准。脚本按分支名或标题开头的任务号避开已占用任务。并发提交时优先保留先开的 PR。合并后以主干书目、版本和获取方式判断剩余缺口。维护者在主干运行 `python3 scripts/board.py sync`、`sync --laws` 和 `sync --official` 分别刷新 B、L 和 V 卡片。V 卡片展示该类待补官方原文数量，不独占整类。
+
+### 从 Fork 贡献
+
+纠错、补来源和新增版本均可以通过普通 PR 提交。先检查[已有 PR](https://github.com/lean-cn-law/cn-law-files/pulls)，再 [Fork 仓库](https://github.com/lean-cn-law/cn-law-files/fork)，从最新的上游 `main` 建立自己的分支。无需运行 `board.py claim` 或 `stack.py`。提交时将目标仓库设为 `lean-cn-law/cn-law-files`，目标分支设为 `main`，附上同版来源和校验结果。
+
+本地校验使用 Python 3.10+、Git 和 Git LFS。以下示例适用于 Bash 或 Zsh，将 YOUR-LOGIN 换成自己的用户名。
+
+```bash
+git lfs install
+GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/YOUR-LOGIN/cn-law-files.git
+cd cn-law-files
+git remote add upstream https://github.com/lean-cn-law/cn-law-files.git
+git fetch upstream main
+git switch --no-track -c contribution/source-fix upstream/main
+```
+
+修改后运行 `python3 scripts/check.py --index`，检查生成的导航和目录，暂存相关文件后执行 `python3 scripts/check.py` 和 `git diff --cached --check`。提交并推送到自己的 Fork 后即可在 GitHub 上发起 PR。
+
+### 提交状态
+
+每批工作完成且本地校验通过后，默认提交正式 PR（Ready for review）。使用 GitHub CLI 时直接运行 `gh pr create`，省略 `--draft`。此规则适用于 Fork、看板任务和 Stacked PR。即使整本书尚未整理完，或前序 PR 尚未合并，已完成的批次也可直接提交正式 PR。
+
+仅在本批仍有工作未完成时使用 Draft，并在说明中列出剩余事项。完成并通过校验后，在原 PR 页面点击 **Ready for review**，或运行 `gh pr ready 123`（将 123 换成实际编号）。CI 通过后草稿仍需主动转为正式 PR。[自动合并条件](#官方原文自动合并)另行适用。
+
+### 使用看板脚本
+
+`board.py claim` 在上游创建分支并写入目标看板，`stack.py` 向上游推送分支并更新卡片。两者需要仓库和对应看板的写权限。请维护者分别授予访问权。GitHub CLI 的授权范围只决定工具能使用哪些已有权限，无法授予账号新的仓库或看板角色。
+
+在上述本地工具之外安装 GitHub CLI。首次使用先运行 `gh auth login -h github.com`，已登录时用 `gh auth status` 确认账号和授权范围。使用 GitHub CLI 的 OAuth 登录时，按需补充权限。
+
+| 用途 | 命令 |
+| --- | --- |
+| 认领任务和维护看板 | `gh auth refresh -h github.com -s project` |
+| 同时管理看板和修改 Actions 工作流文件 | `gh auth refresh -h github.com -s project,workflow` |
+
+只需执行适用的一行。已具备相应权限时跳过。提交法律资料和触发已有 CI 无需 `workflow`。已有 `project` 时可单独追加 `-s workflow`。详见 [GitHub CLI 授权说明](https://cli.github.com/manual/gh_auth_refresh)和 [Projects 访问管理](https://docs.github.com/en/issues/planning-and-tracking-with-projects/managing-your-project/managing-access-to-your-projects)。
+
+看板脚本使用上游仓库作为 `origin`。已有克隆先用 `git remote -v` 确认，使用 Fork 的贡献者可另建工作目录。
 
 ```bash
 git lfs install
 GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/lean-cn-law/cn-law-files.git
 cd cn-law-files
-gh auth status
 python3 scripts/board.py mine
 python3 scripts/board.py list --status 待领取
 ```
@@ -30,7 +98,7 @@ python3 scripts/check.py
 
 ## 分批提交 Stacked PR
 
-第一批只提交目录映射，后续每批建议收录 5～10 份相关文献，长篇可单独提交。参照[格式说明](corpus/README.md)。发布脚本会推送当前分支、创建指向前序分支的 PR，记录链接并更新进度。首次发布前，按 .github/pull_request_template.md 在仓库外写好本批 PR 正文。
+未拆目的书第一批只提交目录映射。已拆目书籍和法律文献任务可直接从正文开始。后续每批建议收录 5～10 份相关文献，长篇可单独提交。参照[格式说明](corpus/README.md)。发布脚本会推送当前分支。首批 PR 指向 main，前序 PR 仍开启时，后续 PR 指向前序分支。脚本会记录链接并更新进度。首次发布前，按 .github/pull_request_template.md 在仓库外写好本批 PR 正文。
 
 ```bash
 git add collections/B001/book.json
@@ -41,7 +109,7 @@ python3 scripts/stack.py '建立文献清单' /tmp/B001-01.md
 git switch -c work/B001/02
 ```
 
-第二批从第一批末尾分出，暂存本批正文及映射，提交后用新的标题和正文文件再次运行 stack.py。后续按 03、04 顺延。每批先核对前序 PR 的 head 与当前分支祖先关系。只修订已有 PR 时向原分支推送，再用 board.py update 刷新卡片。若 PR 已创建而更新失败，用 `--prs` 补录完整链接列表，不重复创建。
+第二批从第一批末尾分出，暂存本批正文及映射，提交后用新的标题和正文文件再次运行 stack.py。后续按 03、04 顺延。每批先核对前序 PR 的 head 与当前分支祖先关系。只修订已有 PR 时向原分支推送，再用 board.py update 刷新卡片。前序已合并时，stack.py 自动将新 PR 的目标设为 main。若 PR 已创建而更新失败，用 `--prs` 补录完整链接列表，不重复创建。
 
 按栈底到栈顶合并。前序合并后执行 `git fetch origin`，核对下一层差异，将其 base 改为 main。若 squash 或 rebase 合并造成重复提交，使用前序合并前的准确 head SHA 作为分界，在下一层分支执行 `git rebase --onto origin/main <前序原始SHA>`，检查差异并获授权后使用 `git push --force-with-lease`。逐层处理剩余分支，确认新 base 后再删除旧分支。不要改写他人的提交。
 
@@ -51,11 +119,11 @@ git switch -c work/B001/02
 
 项目无需人工审批或独立复核。面向 main 的非草稿 PR 通过资料校验后，[GitHub Actions](.github/workflows/official-merge.yml) 自动比对来源并按核验的提交合并。直接在 GitHub 上提交也适用。已发布的 PR 在调整 base、更新提交或网络恢复后，可从最新 main 运行 `python3 scripts/automerge.py 123`，将 123 换成 PR 编号。合并后用 board.py update 更新对应卡片。
 
-自动合并只处理新增的“官方原文”版本及配套导航、元数据和书目映射。校对状态填“机器校验”，保留来源和获取日期。官网须能通过 HTTPS 读取并匹配标题和正文。草稿、未解决的疑点、来源不匹配、混合代码改动、OCR 和纠错 PR 不自动合并。其他 PR 仍需通过 CI。
+自动合并支持新增官方原文及配套导航、元数据和书目映射。已有版本替换仅在原有官网线索指向国家法律法规数据库标准详情页、原出处已保留、身份和日期依据等字段不变、题注日期唯一且匹配、纯文本 DOCX 全文比对通过时进入自动合并。复杂排版、附件线索和其他替换由维护者处理。校对状态填“机器校验”，保留来源和获取日期。官网须能通过 HTTPS 读取。国家法律法规数据库的标准详情页按 DOCX 全文比对，其他受支持的网页检查标题和正文是否出现在网页中。网页匹配无法保证全文没有遗漏。草稿、未解决的疑点、来源不匹配、混合代码改动、OCR 和纠错 PR 不自动合并。修改 `registry/` 收集计划、上传 `rawdata/` 原件、仅复用已有版本、仍保留待核验状态的 PR 也不自动合并。维护者在 CI 通过后处理这些 PR。
 
 ## 持续纠错
 
-任何人都可从 main 直接提交纠错 PR，无需认领。写明版本编号、原文位置、改动前后文字和同版来源。只纠正收录偏差，保留原始文件中的表述。实际修法请新增版本。
+任何人都可从最新 main 创建分支，通过自己的 Fork 或有写权限的仓库提交纠错 PR，无需认领。写明版本编号、原文位置、改动前后文字和同版来源。只纠正收录偏差，保留原始文件中的表述。实际修法请新增版本。
 
 ## 新增书目和校验
 
@@ -64,9 +132,15 @@ git switch -c work/B001/02
 3. 暂存原件，执行 `python3 scripts/check.py --index`，提交更新后的 CATALOG.md。合并后由维护者运行 `python3 scripts/board.py sync` 补齐卡片。附件和重复项跳过。
 4. 每批新增或更新版本时，按[版本规范](corpus/README.md)填写中文元数据，运行 `python3 scripts/check.py --index`，一并提交更改的索引、版本导航和书目。每批执行 `python3 scripts/check.py` 和 `git diff --cached --check`。推送和 PR 会触发 GitHub Actions。CI 校验 LFS 指针、书目映射、版本和正文格式，本地额外核对已下载原件。来源权威性、链接有效性、条文顺序与文字准确性可由社区持续核对。
 
+### 历史清单与原件退出
+
+`python3 scripts/check.py --index` 也更新 `history/馆藏版本.tsv` 和 `history/README.md`，提交时一并检查。外部基线由 `scripts/history.py` 中固定的上游快照生成。下载相应的 `new_list.json` 后用 `python3 scripts/history.py <文件路径>` 校验摘要并生成 `history/来源清单.tsv`。更新快照时同时核对提交号、摘要、字段和差异。
+
+按[原件比对与退出规程](history/原件核对.md)复查书目。不要直接删除原件。对退出包保留原书号和历史链接，新增贡献不得依赖已退出路径。
+
 ## 法律文献收集
 
-[收集看板](https://github.com/orgs/lean-cn-law/projects/3/views/2)按文献组织任务，使用 L 编号。B 编号仍用于电子书。先从[总目录](REGISTRY.md)查缺失日期，再核对未合并 PR 和已认领任务。
+[社区任务看板](https://github.com/orgs/lean-cn-law/projects/2/views/3)按文献组织任务，使用 L 编号。B 编号仍用于电子书。先从[总目录](REGISTRY.md)查缺失日期，再核对未合并 PR 和已认领任务。以下 L001 仅示范命令，认领前请替换为有缺口且可领取的任务号。没有可领取项时，可以参与[持续纠错](#持续纠错)。
 
 ```bash
 python3 scripts/board.py mine --laws
@@ -80,6 +154,6 @@ git switch --track origin/work/L001/01
 
 更新正文后运行 `python3 scripts/check.py --index`，一并提交 README.md、DASHBOARD.md、REGISTRY.md、corpus/INDEX.md 和相关文献目录。CI 会按最新正文重算并检查结果。执行 `python3 -m unittest discover -s scripts` 测试统计和版本校验。按前述 Stacked PR 流程提交，stack.py 自动识别 L 分支并回填看板。维护者在合并后运行 `python3 scripts/board.py sync --laws` 更新看板进度，缺口仍在时可继续补收。
 
-文献覆盖率和版本覆盖率限定在已登记的收集计划。每个文献至少命中一份目标全文才计入覆盖。独立文件按其自身编号及日期精确匹配。官方来源率统计全库版本中“官方原文”的占比。计划外文献见 corpus/INDEX.md。
+文献覆盖率和版本覆盖率限定在已登记的收集计划，包含已收录的待核验版本。每个文献至少命中一份目标全文才计入覆盖。独立文件按其自身编号及日期精确匹配。官方来源率统计全库版本中“官方原文”的占比。计划外文献见 corpus/INDEX.md。
 
 卡片直接列出版本、正文链接和缺口。运行 `python3 scripts/board.py sync --laws` 前，先推送生成清单的提交。同步优先使用与本地清单一致的 main，否则链接到已推送的提交。合并后在更新的 main 上再次同步即可切回主分支。手写备注请放在自动生成的清单区域外。
