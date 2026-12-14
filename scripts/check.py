@@ -1,5 +1,6 @@
 """Validate the working tree against staged LFS pointers. Run from repository root."""
-import hashlib
+from audit import digest as file_digest
+from retire import validate
 import json
 import re
 import subprocess
@@ -10,8 +11,8 @@ from urllib.parse import quote, urlsplit
 from progress import build
 from versions import read_version, registry, require
 
-METHODS = {"官方原文", "文本提取", "OCR", "人工录入"}
-STATES = {"待校对", "机器校验", "人工校对", "复核完成"}
+METHODS = {"官方原文", "文本提取", "OCR", "人工录入", "上游整理"}
+STATES = {"待校对", "机器校验", "人工校对", "复核完成", "待核验"}
 
 
 def books():
@@ -22,7 +23,13 @@ def document(path):
     m, body = read_version(path)
     require(m["获取方式"] in METHODS and m["校对状态"] in STATES, path)
     url = urlsplit(m["来源"])
-    if m["获取方式"] == "官方原文":
+    if m["日期依据"] in ("文件名日期", "上游标注日期"):
+        require(m["校对状态"] == "待核验" and m["获取方式"] != "官方原文", path)
+    if m["获取方式"] == "上游整理":
+        require(m["来源"] == m.get("上游链接") and url.hostname == "github.com"
+                and m.get("上游版本") and m.get("上游编号") and m.get("获取日期"), path)
+        require(m.get("官网链接") or m["校对状态"] == "待核验", path)
+    elif m["获取方式"] == "官方原文":
         require(m.get("获取日期"), path)
         require(url.scheme in ("https", "http") and url.hostname, path)
     else:
@@ -47,9 +54,11 @@ def main():
             continue
         docs[str(path)] = document(path)
     count = registry(docs, "--index" in sys.argv)
-    index = ["# 馆藏目录", "", "按书号在转换看板认领。附件及重复副本仅供追溯。", ""]
+    index = ["# 馆藏目录", "", "按书号在社区任务看板选择原件转换任务。附件及重复副本仅供追溯。", ""]
     seen, raws, linked = {}, set(), set()
-    for b in books():
+    inventory = books()
+    archived = set()
+    for b in inventory:
         key, raw = b["书号"], Path(b["原件"])
         require(re.fullmatch("B[0-9]{3,}", key), key)
         require(json.loads(Path(f"collections/{key}/book.json").read_text()) == b, key)
@@ -60,13 +69,18 @@ def main():
         require(b["类型"] in ("待整理", "附件", "重复", "待检查") and b["授权说明"] and b["版次"], key)
         require(b["重复书号"] == seen.get(digest), key)
         seen.setdefault(digest, key)
-        pointer = subprocess.check_output(["git", "show", f":{raw}"])
         require(re.fullmatch("[0-9a-f]{64}", digest), raw)
-        require(pointer.startswith(b"version https://git-lfs.github.com/spec/v1\n")
-                and f"oid sha256:{digest}".encode() in pointer.splitlines(), raw)
-        data = raw.read_bytes()
-        if data != pointer:
-            require(hashlib.sha256(data).hexdigest() == digest, raw)
+        if "退出记录" in b:
+            validate(b, docs)
+            require(not raw.exists() and not subprocess.check_output(
+                ["git", "ls-files", "-z", "--", str(raw)]), f"已退出原件仍在当前目录或索引 {raw}")
+            archived.add(raw)
+        else:
+            pointer = subprocess.check_output(["git", "show", f":{raw}"])
+            require(pointer.startswith(b"version https://git-lfs.github.com/spec/v1\n")
+                    and f"oid sha256:{digest}".encode() in pointer.splitlines(), raw)
+            if raw.stat().st_size != len(pointer) or raw.read_bytes() != pointer:
+                require(file_digest(raw) == digest, raw)
         for e in b["条目"]:
             require(e["定位"] and e["名称"] and e["版本"], key)
             if e["路径"] is None:
@@ -76,16 +90,26 @@ def main():
             require(all(doc[k] == e[k] for k in ("名称", "文献编号", "版本", "版本编号")), key)
             linked.add(e["路径"])
         label = b["重复书号"] or ("书目" if b["类型"] == "待整理" else b["类型"])
-        index.append(f"- [{key} {b['书名']}](collections/{key}/book.json) · {raw.parent.name} · {label} · [原件]({quote(str(raw))})")
-    require(raws and raws == {p for p in Path("rawdata").rglob("*") if p.is_file()}, "原件与目录不符")
-    linked.update(build(docs, "--index" in sys.argv))
+        url = quote(str(raw))
+        caption = "原件"
+        if raw in archived:
+            caption = "已退出 · 历史原件"
+            url = f"https://github.com/lean-cn-law/cn-law-files/blob/{b['退出记录']['退出前提交']}/{url}"
+        index.append(f"- [{key} {b['书名']}](collections/{key}/book.json) · {raw.parent.name} · {label} · [{caption}]({url})")
+    require(raws and raws - archived == {p for p in Path("rawdata").rglob("*") if p.is_file()}, "原件与目录不符")
+    linked.update(p for p, m in docs.items() if m["获取方式"] == "上游整理")
+    # A directly sourced replacement may retain the upstream catalogue as its only mapping.
+    linked.update(p for p, m in docs.items() if m["获取方式"] == "官方原文"
+                  and m.get("原来源") == m.get("上游链接") and m.get("上游版本") and m.get("上游编号")
+                  and urlsplit(m.get("上游链接") or "").hostname == "github.com")
+    linked.update(build(docs, "--index" in sys.argv, inventory))
     require(set(docs) == linked, f"缺少书目映射 {set(docs)-linked}")
     catalog = Path("CATALOG.md")
     content = "\n".join(index) + "\n"
     if "--index" in sys.argv:
         catalog.write_text(content)
     require(catalog.read_text() == content, "请运行 python3 scripts/check.py --index")
-    print(f"校验通过，{len(raws)} 份原件，{count} 部文献，{len(docs)} 份版本正文")
+    print(f"校验通过，{len(raws)-len(archived)} 份在库原件，{len(archived)} 份已退出，{count} 部文献，{len(docs)} 份版本正文")
 
 
 if __name__ == "__main__":
