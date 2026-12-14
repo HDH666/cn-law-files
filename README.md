@@ -2,7 +2,7 @@
 
 # 中文法律文献整理与共建
 
-[**进度仪表盘**](DASHBOARD.md) | [**文献总目录**](REGISTRY.md) | [**馆藏目录**](CATALOG.md) | [**转换看板**](https://github.com/orgs/lean-cn-law/projects/2/views/2) | [**文献索引**](corpus/INDEX.md) | [**贡献指南**](CONTRIBUTING.md) | [**Agent 工作规程**](AGENTS.md) | [**主项目**](https://github.com/lean-cn-law/lean-cn-law)
+[**进度仪表盘**](DASHBOARD.md) | [**文献总目录**](REGISTRY.md) | [**历史版本清单**](history/README.md) | [**馆藏目录**](CATALOG.md) | [**任务看板**](https://github.com/orgs/lean-cn-law/projects/2/views/3) | [**文献索引**](corpus/INDEX.md) | [**贡献指南**](CONTRIBUTING.md) | [**Agent 工作规程**](AGENTS.md) | [**主项目**](https://github.com/lean-cn-law/lean-cn-law)
 
 [![资料校验](https://github.com/lean-cn-law/cn-law-files/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/lean-cn-law/cn-law-files/actions/workflows/check.yml)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-1854C0.svg)](CONTRIBUTING.md)
@@ -12,58 +12,38 @@
 
 [LEAN-CHINA-LAW 主项目](https://github.com/lean-cn-law/lean-cn-law)研究如何用 Lean 4 对法律规则进行形式化建模与验证。本仓库关注这项工作的起点——找到版本准确、来源可查的法律文本。
 
+**优先收录同版官方全文。** 找到发布机关的原文后，直接提取并替换同版整理稿，保留原出处。只有第三方资料时，先保留可追溯的文本，等找到官网原文再补全。社区可随时提交纠错。
+
+## 一、复制这句话给 Agent
+
+把下面这句话原样发给能读取 GitHub 仓库的 Agent，无需填写任务或准备材料。
+
+```text
+请读取 https://github.com/lean-cn-law/cn-law-files 最新 main 分支的 AGENTS.md，按仓库指引自主完成并校验一项社区贡献，用我的 GitHub 账号提交一个 PR，最后把链接发给我。
+```
+
+组织外成员也可以参与，无需申请看板权限。提交 PR 需要登录 GitHub。想做特定方向时，可以另加一句自己的偏好。
+
+[社区贡献指南](CONTRIBUTING.md#社区自助流程) · [浏览社区任务](https://github.com/orgs/lean-cn-law/projects/2/views/3)
+
 ## 文献收集进度
 
 <!-- coverage:start -->
-全库共 **23058** 部文献、**32394** 份版本正文。前三项只统计已列入[目标目录](REGISTRY.md)的任务。覆盖数包含待核验版本，官方来源率只统计直接收录的官方原文。
+全库共 **23034** 部文献、**32373** 份版本正文。前四项限[目标目录](REGISTRY.md)。全库尚有 **31755** 份已收录版本待补官方原文，其中 31342 份有官网线索，[历史清单](history/README.md)另有 **71** 条外部记录需辨别。
 
 | 收集指标 | 进度 |
 | --- | --- |
 | 目标文献至少一版 | `██████████` **100%** · 9/9 |
-| 已知全文版本 | `█████████░` **98.1%** · 52/53 |
+| 已知全文版本 | `██████████` **100%** · 53/53 |
 | 独立修正案及决议 | `██████████` **100%** · 19/19 |
-| 全库官方来源 | `░░░░░░░░░░` **1.7%** · 562/32394 |
+| 目标清单官方原文 | `███████░░░` **77.8%** · 56/72 |
+| 全库官方原文 | `░░░░░░░░░░` **1.9%** · 618/32373 |
+| 原件已建立清单 | `░░░░░░░░░░` **7.2%** · 11/152 |
+| 原件已全部关联正文 | `░░░░░░░░░░` **5.9%** · 9/152 |
+| 原件全部关联官方原文 | `░░░░░░░░░░` **1.3%** · 2/152 |
 
-[查看进度与缺口](DASHBOARD.md) · [法律文献看板（需授权）](https://github.com/orgs/lean-cn-law/projects/3/views/2) · [浏览已收录正文](corpus/INDEX.md)
+[查看进度与缺口](DASHBOARD.md) · [社区任务看板](https://github.com/orgs/lean-cn-law/projects/2/views/3) · [浏览已收录正文](corpus/INDEX.md)
 <!-- coverage:end -->
-
-## 一、复制一句话，让 Agent 开始工作
-
-### 先选参与方式
-
-| 我想做什么 | 需要的权限 |
-| --- | --- |
-| 查阅正文、版本和进度 | [文献索引](corpus/INDEX.md)、[总目录](REGISTRY.md)、[进度仪表盘](DASHBOARD.md)和[转换看板 #2](https://github.com/orgs/lean-cn-law/projects/2/views/2)均公开。法律文献看板 #3 仅对获授权的账号可见。 |
-| 纠错、补充来源或提交新版本 | 登录 GitHub 后可从[自己的 Fork](https://github.com/lean-cn-law/cn-law-files/fork) 向本仓库的 `main` 提 PR，无需上游仓库或看板写权限。 |
-| 让 Agent 自动领任务、分批提交并回填进度 | 账号须能向本仓库推送分支，并对目标看板有写权限。GitHub CLI 还需要 `project` 授权。 |
-
-已登录的协作者先运行 `gh auth status`。缺少看板授权时执行 `gh auth refresh -h github.com -s project`。同时维护看板和 Actions 工作流的维护者可一次执行 `gh auth refresh -h github.com -s project,workflow`。已有授权无需重复申请。详见[环境和权限](CONTRIBUTING.md#环境和权限)。
-
-### 社区贡献
-
-把下句中的文献名称、日期和来源替换为你要核对的材料。
-
-```text
-请按 https://github.com/lean-cn-law/cn-law-files 的 AGENTS.md，核对《文献名称》某年某月某日版与我提供的同版来源，修正有依据的差异，运行校验，从我的 Fork 向上游 main 提交 PR，无需认领看板。
-```
-
-### 看板协作
-
-补齐法律历史版本时，使用[法律文献看板 #3](https://github.com/orgs/lean-cn-law/projects/3/views/2)（需授权）。
-
-```text
-请按 https://github.com/lean-cn-law/cn-law-files 的 AGENTS.md，先续做我在法律文献看板上有缺口的任务，否则认领优先级最高且有缺口的可领取任务，核对官方全文，更新目录和进度并分批推送 Stacked PR。没有可做的任务时报告剩余缺口。
-```
-
-整理电子书时，使用[转换看板 #2](https://github.com/orgs/lean-cn-law/projects/2/views/2)。
-
-```text
-请读取 https://github.com/lean-cn-law/cn-law-files 的 AGENTS.md，按规程从转换看板领取一本待领取的书，优先收录版本一致的官方全文，完成整理和校验，分批推送 Stacked PR 并更新看板。
-```
-
-也可以从转换看板选取状态为“待领取”的书号，替换“一本待领取的书”。下次接着做，只需说“请按 AGENTS.md 继续我在转换看板上已领取的任务”。
-
----
 
 ## 二、一本汇编怎样变成可复用的法律文献？
 
@@ -73,9 +53,9 @@
 
 | 找到的材料 | 整理方式 |
 | --- | --- |
-| 仓库已有同一版本的正文 | 核对标题、发布机关和版本，让这本书的目录直接引用已有正文 |
-| 官方发布页提供同一版本的完整文本 | 直接收录全文，记录网址和获取日期，跳过 PDF 转录 |
-| 原件有正文，尚未找到匹配的官方全文 | 优先提取文本，扫描页使用 OCR，逐页核对并标出疑点 |
+| 仓库已有同版官方原文 | 让书目直接引用已有版本 |
+| 官方发布页提供同一版本的完整文本 | 直接提取全文，新增或替换同版整理稿，记录网址和获取日期 |
+| 原件有正文，尚未找到匹配的官方全文 | 优先复用已有同版整理稿。确需转录时提取文本，扫描页使用 OCR，逐页核对并标出疑点 |
 | 手头只有目录，或只能找到其他版本 | 保留书目和定位信息，正文留待补充 |
 
 这样，另一本汇编收录同一版《公司法》时，读者可以从两本书找到同一份正文。校对者修正一处转录错误，两本书的读者都能看到。
@@ -84,7 +64,7 @@
 
 ## 三、从哪里查资料？
 
-首批馆藏《法律法规全书系列电子目录与增补》共 **149 份原件**，其中 146 份 PDF、2 份 Word 文档和 1 个压缩包。扣除 4 份下载联系说明和 1 份重复副本，首批共建立 **144 项整理任务**。最新进度见[转换看板](https://github.com/orgs/lean-cn-law/projects/2/views/2)。
+首批馆藏《法律法规全书系列电子目录与增补》共 **149 份原件**，其中 146 份 PDF、2 份 Word 文档和 1 个压缩包。扣除 4 份下载联系说明和 1 份重复副本，首批共建立 **144 项整理任务**。最新进度见[任务看板](https://github.com/orgs/lean-cn-law/projects/2/views/3)。
 
 | 我想查什么 | 从这里开始 |
 | --- | --- |
@@ -101,7 +81,7 @@
 
 ### 四包原件与上游来源
 
-[法律](collections/B151/book.json)、[行政法规](collections/B152/book.json)、[监察法规](collections/B153/book.json)、[司法解释](collections/B154/book.json) 共 2,276 份 Word 文件。[四个原包](rawdata/法律文献汇集/2026-12-13/)按原样保存。书目记录包内路径和文件摘要。尚未核实的文件名日期仅用于定位，原目录名不代表本项目对效力的判断。
+[法律](collections/B151/book.json)、[行政法规](collections/B152/book.json)、[监察法规](collections/B153/book.json)、[司法解释](collections/B154/book.json) 共 2,276 份 Word 文件。[馆藏目录](CATALOG.md)记录各原包的在库状态及历史下载链接。书目记录包内路径和文件摘要。尚未核实的文件名日期仅用于定位，原目录名不代表本项目对效力的判断。
 
 版本导航和正文标题下的 **官方原文** 指向直接收录的官网页面。**官网线索** 供读者核对候选来源。**待核验** 表示正文、版本或来源仍需核实。覆盖率统计已收录版本，包含待核验文本。引用前请回到原件，尤其注意表格、插图和附件。
 
@@ -116,12 +96,15 @@
 
 ## 四、如何参与整理和纠错？
 
-- **认领书目**　在[转换看板](https://github.com/orgs/lean-cn-law/projects/2/views/2)选择一本或多本书。每本书一张卡片，使用独立分支，无需创建 Issue。
-- **分批提交**　尚未拆目的书先提交目录清单。已有清单或按法律版本收集时，可直接提交正文。每批完成并通过本地校验后，默认提交[正式 PR](CONTRIBUTING.md#提交状态)。仅本批未完成时使用 Draft。前序 PR 未合并时，下一批以其分支为基础。具体操作见 [Stacked PR 指南](CONTRIBUTING.md#分批提交-stacked-pr)。
+- **社区贡献**　默认优先补全官方原文，也可补收历史版本或整理原件。如何[选择和领取任务](CONTRIBUTING.md#社区自助流程)、[分批提交](CONTRIBUTING.md#分批提交-stacked-pr)及[维护看板](CONTRIBUTING.md#使用看板脚本)见贡献指南。
 - **参与纠错**　任何人都可以随时对照同版本官方原文或原件，直接提交纠错 PR，附上改动前后文字、来源链接和条号或页码。无需认领整本书。尤其留意否定词、例外条件、金额和日期。
-- **自动合并**　目标为 `main` 的非草稿 PR 新增[符合条件的官网原文](CONTRIBUTING.md#官方原文自动合并)时，来源比对和 [CI 校验](.github/workflows/check.yml)通过且无冲突即可自动合并。纠错、待核验文本和目录计划变更由维护者合并。
+- **自动合并**　目标为 `main` 的非草稿 PR 新增或补全[符合条件的官网原文](CONTRIBUTING.md#官方原文自动合并)时，来源比对和 [CI 校验](.github/workflows/check.yml)通过且无冲突即可自动合并。纠错、待核验文本和目录计划变更由维护者合并。
 
 ## 五、常见问题
+
+**哪些原件已退出？**
+
+[仪表盘](DASHBOARD.md#原件整理)列出每包的收录、官方原文覆盖和退出情况。完整录入且通过[退出检查](history/原件核对.md)的包保留书目、摘要和历史链接。退出可减少新克隆时的 LFS 下载量，历史对象配额另计。
 
 **怎样比较同一部文献的历次修订？**
 
