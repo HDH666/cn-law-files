@@ -2,7 +2,38 @@
 
 ## 环境和权限
 
-仓库公开，所有人都能查看[总目录](REGISTRY.md)和[进度](DASHBOARD.md)。[转换看板 #2](https://github.com/orgs/lean-cn-law/projects/2/views/2)公开可读，[法律文献看板 #3](https://github.com/orgs/lean-cn-law/projects/3/views/2)为私有。打开 #3 提示 404 时，可以从公开目录查看版本和缺口。
+[社区任务看板 #2](https://github.com/orgs/lean-cn-law/projects/2/views/3)、[总目录](REGISTRY.md)和[进度](DASHBOARD.md)均公开。社区成员可以直接从个人 Fork 提 PR。只有维护看板、向上游推送分支才需要相应写权限。
+
+## 社区自助流程
+
+收到 README 的通用请求时，Agent 自行完成以下步骤。用户无需加入组织、申请 `project` 授权或创建 Issue。社区自助只用个人 Fork，跳过 `board.py claim`、`stack.py` 和看板回填。指定了具体文献的用户可以直接按[从 Fork 贡献](#从-fork-贡献)办理。
+
+### 自动选一项
+
+先检查本人是否有符合用户要求、尚未完成的社区 PR，有则沿用原分支续做。没有时，在最新上游 `main` 的干净工作区运行 `python3 scripts/community.py`。用户指定方向时改用下表对应命令。首次克隆可用 `GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/lean-cn-law/cn-law-files.git`。脚本匿名读取公开看板、上游工作分支和开放 PR（含草稿），优先补全官方原文，再查历史缺口、原件整理。官方原文按目标清单优先级选取，同级优先已有官网线索的版本，在同组随机选取。选中只代表当前可做，首次打开 PR 才记录认领。
+
+| 方向 | 指定方向的可选命令 | 本批成果 |
+| --- | --- | --- |
+| V 官方原文补全 | `python3 scripts/community.py --kind official` | 从已收录且获取方式不是“官方原文”的版本中选一份。按[补全流程](#补全官方原文)直接提取同版官网全文，保留版本编号和原出处。 |
+| L 历史补收 | `python3 scripts/community.py --kind history` | 按优先级查公开 `registry/` 中缺失的全文、修正案或决议。用版本编号核对日期和正式名称，查同版官方全文，按[版本规范](corpus/README.md)新增独立文件。 |
+| B 原件转换 | `python3 scripts/community.py --kind convert` | 只下载对应原件并核对 SHA-256。未拆目的书先整理目录及页码或定位，未匹配的路径填 `null`。已有目录则选一条缺口，先复用同版正文，再查官方全文。 |
+
+新建文献前用 `python3 scripts/versions.py "正式题名"` 检索异写和历史名称，按[编号规则](corpus/README.md#编号)核对结果，避免重复建档。校验提示官网线索关联冲突或文号重复时，检查本批涉及的版本，在 PR 中说明保留或合并的依据。
+
+### 补全官方原文
+
+1. 查看任务给出的路径和官网线索。核对正式名称、制定机关、文号、题注、通过或修订日期。L 和 B 任务同样优先找同版官方全文。共享同一网址的多个日期应分别查证。
+2. 直接从官网网页、Word 或 PDF 提取。国家法律法规数据库标准详情链接可运行 `python3 scripts/official.py "正文路径"` 预览纯文本 DOCX，命令只输出候选段落。其他来源、复杂排版和附件按[原文补全与转录](.agents/skills/law-work/references/verification.md)处理。
+3. 对照官方文件检查首末条、增补条款、表格和附件，清除导航。无需逐字对照旧整理稿。按[元数据规范](corpus/README.md#原文入口与待核验版本)在同一路径替换全文，保留编号和旧出处，PR 写明同版和完整性依据。实际修法另增版本。
+4. 缺失附件、日期冲突、网页不可读或无法确定同版时保留原稿，不改为官方原文。可另选版本或指定其他方向，尊重用户限定范围。仅有链接、原件比对一致或改校对状态都不算补全。纠错随时可提，无需独立核验任务。
+
+### 一个 PR 认领并交付
+
+1. 用当前 GitHub 账号创建或复用个人 Fork，核对父仓库，禁止覆盖同名无关仓库。分支用 `community/<任务号>`，标题以 `[任务号]` 开头，均自动代入脚本返回的完整任务号。V 卡片按类别分组，完整任务号含由版本编号生成的摘要，同类不同版本可以并行。
+2. 按[从 Fork 贡献](#从-fork-贡献)生成索引并校验。首次发布前，在干净的最新上游 `main` 工作区运行 `python3 scripts/community.py <任务号>` 复查，核对返回的版本编号，并查看其他开放 PR 的改动是否涉及同一文献或书目。不要在已补齐缺口的修改分支上复查。接口不可用时核对公开网页及 PR，不能确认空闲时说明原因。
+3. 只推送自己的分支，向 `lean-cn-law/cn-law-files:main` 提一个正式 PR，写明任务号、版本、范围、依据、缺口和校验结果，将链接交给用户。需跨时段续做时，有实质改动后可先发 Draft，完成后在同一 PR 转为正式。无需回填看板。发布需要 GitHub 登录和个人 Fork 写权限，缺少时先完成可做的本地工作。
+
+认领以开放 PR 为准。脚本按分支名或标题开头的任务号避开已占用任务。并发提交时优先保留先开的 PR。合并后以主干书目、版本和获取方式判断剩余缺口。维护者在主干运行 `python3 scripts/board.py sync`、`sync --laws` 和 `sync --official` 分别刷新 B、L 和 V 卡片。V 卡片展示该类待补官方原文数量，不独占整类。
 
 ### 从 Fork 贡献
 
@@ -88,7 +119,7 @@ git switch -c work/B001/02
 
 项目无需人工审批或独立复核。面向 main 的非草稿 PR 通过资料校验后，[GitHub Actions](.github/workflows/official-merge.yml) 自动比对来源并按核验的提交合并。直接在 GitHub 上提交也适用。已发布的 PR 在调整 base、更新提交或网络恢复后，可从最新 main 运行 `python3 scripts/automerge.py 123`，将 123 换成 PR 编号。合并后用 board.py update 更新对应卡片。
 
-自动合并只处理新增的“官方原文”版本及配套导航、元数据和书目映射。校对状态填“机器校验”，保留来源和获取日期。官网须能通过 HTTPS 读取。国家法律法规数据库的标准详情页按 DOCX 全文比对，其他受支持的网页检查标题和正文是否出现在网页中。网页匹配无法保证全文没有遗漏。草稿、未解决的疑点、来源不匹配、混合代码改动、OCR 和纠错 PR 不自动合并。修改 `registry/` 收集计划、上传 `rawdata/` 原件、仅复用已有版本、更新待核验资料的 PR 也不自动合并。维护者在 CI 通过后处理这些 PR。
+自动合并支持新增官方原文及配套导航、元数据和书目映射。已有版本替换仅在原有官网线索指向国家法律法规数据库标准详情页、原出处已保留、身份和日期依据等字段不变、题注日期唯一且匹配、纯文本 DOCX 全文比对通过时进入自动合并。复杂排版、附件线索和其他替换由维护者处理。校对状态填“机器校验”，保留来源和获取日期。官网须能通过 HTTPS 读取。国家法律法规数据库的标准详情页按 DOCX 全文比对，其他受支持的网页检查标题和正文是否出现在网页中。网页匹配无法保证全文没有遗漏。草稿、未解决的疑点、来源不匹配、混合代码改动、OCR 和纠错 PR 不自动合并。修改 `registry/` 收集计划、上传 `rawdata/` 原件、仅复用已有版本、仍保留待核验状态的 PR 也不自动合并。维护者在 CI 通过后处理这些 PR。
 
 ## 持续纠错
 
@@ -101,9 +132,15 @@ git switch -c work/B001/02
 3. 暂存原件，执行 `python3 scripts/check.py --index`，提交更新后的 CATALOG.md。合并后由维护者运行 `python3 scripts/board.py sync` 补齐卡片。附件和重复项跳过。
 4. 每批新增或更新版本时，按[版本规范](corpus/README.md)填写中文元数据，运行 `python3 scripts/check.py --index`，一并提交更改的索引、版本导航和书目。每批执行 `python3 scripts/check.py` 和 `git diff --cached --check`。推送和 PR 会触发 GitHub Actions。CI 校验 LFS 指针、书目映射、版本和正文格式，本地额外核对已下载原件。来源权威性、链接有效性、条文顺序与文字准确性可由社区持续核对。
 
+### 历史清单与原件退出
+
+`python3 scripts/check.py --index` 也更新 `history/馆藏版本.tsv` 和 `history/README.md`，提交时一并检查。外部基线由 `scripts/history.py` 中固定的上游快照生成。下载相应的 `new_list.json` 后用 `python3 scripts/history.py <文件路径>` 校验摘要并生成 `history/来源清单.tsv`。更新快照时同时核对提交号、摘要、字段和差异。
+
+按[原件比对与退出规程](history/原件核对.md)复查书目。不要直接删除原件。对退出包保留原书号和历史链接，新增贡献不得依赖已退出路径。
+
 ## 法律文献收集
 
-[收集看板](https://github.com/orgs/lean-cn-law/projects/3/views/2)按文献组织任务，使用 L 编号。B 编号仍用于电子书。先从[总目录](REGISTRY.md)查缺失日期，再核对未合并 PR 和已认领任务。以下 L001 仅示范命令，认领前请替换为有缺口且可领取的任务号。没有可领取项时，可以参与[持续纠错](#持续纠错)。
+[社区任务看板](https://github.com/orgs/lean-cn-law/projects/2/views/3)按文献组织任务，使用 L 编号。B 编号仍用于电子书。先从[总目录](REGISTRY.md)查缺失日期，再核对未合并 PR 和已认领任务。以下 L001 仅示范命令，认领前请替换为有缺口且可领取的任务号。没有可领取项时，可以参与[持续纠错](#持续纠错)。
 
 ```bash
 python3 scripts/board.py mine --laws
