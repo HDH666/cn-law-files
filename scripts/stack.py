@@ -4,6 +4,8 @@ import re
 import subprocess
 from pathlib import Path
 
+import automerge
+import board
 from board import REPO, snapshot
 
 
@@ -23,12 +25,14 @@ def main():
     parser.add_argument("body", type=Path)
     args = parser.parse_args()
     branch = run("git", "branch", "--show-current")
-    match = re.fullmatch(r"work/(B\d{3,})/(\d{2,})", branch)
+    match = re.fullmatch(r"work/([BL]\d{3,})/(\d{2,})", branch)
     if not match or run("git", "status", "--porcelain"):
         parser.error("请先在 work/Bxxx/01 等分支完成提交并保持工作区干净")
     key, part = match[1], int(match[2])
     if not args.body.read_text().strip() or run("gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner") != REPO:
         parser.error("请核对仓库与 PR 正文")
+    if key.startswith("L"):
+        board.PROJECT = board.LAW_PROJECT
     user, _, _, items = snapshot()
     if items[key].get("认领人") != user:
         parser.error("请先认领")
@@ -49,7 +53,21 @@ def main():
               "--body-file", str(args.body))
     print(url)
     prs = (items[key].get("关联 PR", "") + " " + url).strip()
-    subprocess.run(["python3", "scripts/board.py", "update", key, "--status", "待审核", "--prs", prs], check=True)
+    update = ["python3", "scripts/board.py", "update", key, "--prs", prs]
+    if key.startswith("L"):
+        update.append("--laws")
+    subprocess.run(update + ["--status", "处理中"], check=True)
+    if base == "main":
+        try:
+            merged = automerge.merge(int(url.rsplit("/", 1)[-1]))
+        except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as exc:
+            print(f"PR 已提交，未自动合并：{exc}")
+            return
+        if merged:
+            print("官网原文已合并", url)
+            progress = snapshot()[3][key].get("进度", "")
+            status = "已完成" if board.complete(progress) else "处理中"
+            subprocess.run(update + ["--status", status], check=True)
 
 
 if __name__ == "__main__":
